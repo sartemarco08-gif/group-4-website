@@ -1,1 +1,201 @@
+const statusDescriptions = [
+    'Your order has been received. Thank you for ordering!',
+    'Our staff is now preparing your food and drinks.',
+    'The rider has picked up your order from Café Quattro.',
+    'Your order is on its way to your delivery address.',
+    'Your order has been delivered. Enjoy your food!'
+];
 
+function updateTracking(status) {
+
+    status = Number(status);
+
+    if(status < 0 || status > 4) return;
+
+    document.getElementById('status-title').textContent =
+        statusNames[status];
+
+    document.getElementById('status-description').textContent =
+        statusDescriptions[status];
+
+    document.querySelectorAll('.track-step')
+    .forEach((step,index) => {
+
+        step.classList.remove('completed','current');
+
+        if(index < status) {
+            step.classList.add('completed');
+        }
+
+        if(index === status) {
+            step.classList.add('current');
+        }
+    });
+}
+
+// RESTORE PREVIOUS ORDER DETAILS
+function restoreOrder() {
+
+    let savedOrderNumber =
+        sessionStorage.getItem('lastOrderNumber');
+
+    let savedOrderType =
+        sessionStorage.getItem('lastOrderType');
+
+    let savedStatus =
+        sessionStorage.getItem('lastOrderStatus');
+
+    if(savedOrderNumber) {
+
+        document.getElementById('order-number').textContent =
+            savedOrderNumber;
+
+        document.getElementById('tracking-type').textContent =
+            savedOrderType || '-';
+
+        document.getElementById('return-message').style.display =
+            'block';
+
+        let status = savedStatus === null ? 0 : Number(savedStatus);
+
+        document.getElementById('status-select').value = status;
+
+        updateTracking(status);
+    }
+}
+
+// CHECKOUT
+let orderCounter = Number(
+    sessionStorage.getItem('orderCounter') || 1001
+);
+
+document.getElementById('checkout-form')
+.addEventListener('submit',function(event) {
+
+    event.preventDefault();
+
+    if(cart.length === 0) {
+
+        alert('Your cart is empty! Please add products first.');
+
+        document.getElementById('menu').scrollIntoView({
+            behavior: 'smooth'
+        });
+
+        return;
+    }
+
+    let customer =
+        document.getElementById('customer').value.trim();
+
+    let phone =
+        document.getElementById('phone').value.trim();
+
+    let orderType =
+        document.getElementById('order-type').value;
+
+    let address =
+        document.getElementById('address').value.trim();
+
+    let notes =
+        document.getElementById('notes').value.trim();
+
+    if(orderType === 'Delivery' && !address) {
+
+        alert('Please enter your delivery address.');
+
+        return;
+    }
+
+    let total = 0;
+    let details = '';
+
+    cart.forEach(item => {
+
+        let subtotal = item.price * item.quantity;
+
+        total += subtotal;
+
+        details += item.name + ' x ' +
+            item.quantity + ' = ₱' +
+            subtotal + '\n';
+    });
+
+    let newOrderNumber = 'CQ-' + orderCounter++;
+
+    sessionStorage.setItem('orderCounter', orderCounter);
+
+    let message =
+        'Hello Café Quattro! I would like to place an order.\n\n' +
+        'ORDER NUMBER: ' + newOrderNumber + '\n' +
+        'Customer: ' + customer + '\n' +
+        'Contact: ' + phone + '\n' +
+        'Order Type: ' + orderType + '\n' +
+        'Address: ' + (address || 'Not applicable') + '\n\n' +
+        'ORDER DETAILS:\n' + details +
+        '\nTotal: ₱' + total +
+        '\nAdditional Notes: ' + (notes || 'None');
+
+    // SAVE ORDER INFORMATION
+    sessionStorage.setItem('lastOrderNumber', newOrderNumber);
+    sessionStorage.setItem('lastOrderType', orderType);
+    sessionStorage.setItem('lastOrderStatus', '0');
+
+    // UPDATE TRACKING
+    document.getElementById('order-number').textContent =
+        newOrderNumber;
+
+    document.getElementById('tracking-type').textContent =
+        orderType;
+
+    document.getElementById('status-select').value = '0';
+
+    updateTracking(0);
+
+    // CLEAR CART AFTER ORDER SUBMISSION
+    cart = [];
+
+    saveCart();
+    updateCart();
+
+    // RESET CHECKOUT FORM
+    document.getElementById('checkout-form').reset();
+
+    // PREPARE WHATSAPP LINK
+    let whatsappNumber = '639617457557';
+
+    let whatsappURL =
+        'https://wa.me/' + whatsappNumber +
+        '?text=' + encodeURIComponent(message);
+
+    // OPEN WHATSAPP
+    window.location.href = whatsappURL;
+
+});
+
+// SAVE TRACKING STATUS
+document.getElementById('status-select')
+.addEventListener('change', function() {
+
+    sessionStorage.setItem('lastOrderStatus', this.value);
+
+});
+
+// RESTORE INFORMATION WHEN RETURNING TO WEBSITE
+window.addEventListener('pageshow', function() {
+
+    updateCart();
+    restoreOrder();
+
+});
+
+// INITIAL LOAD
+updateCart();
+restoreOrder();
+
+console.log('Welcome to Café Quattro!');
+
+</script>
+
+</body>
+</html>
